@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: twin
+      POSTGRES_PASSWORD: twin
+      POSTGRES_DB: twin
+    ports: ["5433:5432"]          # 5433 on your machine, so it doesn't clash with the IoT project
+    volumes: [twin-pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U twin"]
+      interval: 3s
+      retries: 20
+
+  twin:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://twin:twin@postgres:5432/twin
+      SIM_WORKERS: "3"            # parallel simulation processes for experiments
+    ports: ["8080:8000"]          # dashboard on http://localhost:8080
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  twin-pg:
